@@ -1,0 +1,29 @@
+# ===== 密钥与环境变量（严禁提交） =====
+.env
+.env.*
+!.env.example
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# ===== 知识库数据 / 用户上传的文档（运行后生成） =====
+data/
+*.faiss
+*.pkl
+
+# ===== 编辑器与系统文件 =====
+.idea/
+.vscode/
+.workbuddy/
+.DS_Store
+Thumbs.db
+
+# ===== 日志与缓存 =====
+*.log
+.cache/

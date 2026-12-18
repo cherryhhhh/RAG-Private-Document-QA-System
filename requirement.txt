@@ -1,0 +1,17 @@
+streamlit
+python-dotenv
+langchain
+langchain-community
+langchain-core
+langchain-text-splitters
+langchain-deepseek
+faiss-cpu
+sentence-transformers
+transformers
+torch
+pypdf
+python-docx
+docx2txt
+unstructured
+requests
+beautifulsoup4
