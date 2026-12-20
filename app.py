@@ -45,6 +45,12 @@ if "embeddings" not in st.session_state:
 embeddings = st.session_state.embeddings
 kbs = kb_manager.list_kbs()
 
+# “待切换知识库”必须在 selectbox 实例化之前写入它的 key。
+# Streamlit 1.51+ 禁止在 widget 实例化后直接修改同名 session_state key。
+if "pending_kb_select" in st.session_state:
+    st.session_state["kb_select"] = st.session_state.pop("pending_kb_select")
+    st.session_state.pop("last_result", None)
+
 # -------------------------------- 侧边栏 --------------------------------
 with st.sidebar:
     st.header("知识库")
@@ -55,6 +61,9 @@ with st.sidebar:
         "当前知识库", labels, index=1 if kbs else 0, key="kb_select", on_change=clear_result
     )
     current_kb = next((kb for kb in kbs if kb["name"] == chosen), None)
+
+    if st.session_state.get("kb_notice"):
+        st.success(st.session_state.pop("kb_notice"))
 
     if current_kb:
         st.caption(
@@ -70,8 +79,8 @@ with st.sidebar:
         if st.button("创建知识库", key="create_kb"):
             try:
                 kb = kb_manager.create_kb(new_name, new_desc)
-                st.session_state["kb_select"] = kb["name"]
-                st.success(f"已创建：{kb['name']}")
+                st.session_state["pending_kb_select"] = kb["name"]
+                st.session_state["kb_notice"] = f"已创建：{kb['name']}"
                 st.rerun()
             except ValueError as exc:
                 st.error(str(exc))
@@ -82,10 +91,11 @@ with st.sidebar:
         if st.session_state["confirm_delete"] == current_kb["id"]:
             st.warning(f"确认删除「{current_kb['name']}」及其全部索引？")
             if st.button("确认删除", key="confirm_delete_btn"):
+                deleted_name = current_kb["name"]
                 kb_manager.delete_kb(current_kb["id"])
                 st.session_state["confirm_delete"] = None
-                st.session_state["kb_select"] = NO_KB_LABEL
-                clear_result()
+                st.session_state["pending_kb_select"] = NO_KB_LABEL
+                st.session_state["kb_notice"] = f"已删除：{deleted_name}"
                 st.rerun()
 
     st.divider()
