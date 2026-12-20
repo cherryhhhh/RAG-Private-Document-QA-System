@@ -50,8 +50,9 @@ def _kb_dir(kb_id: str) -> Path:
 
 
 def _slugify(name: str) -> str:
-    slug = re.sub(r"[^a-zA-Z0-9\u4e00-\u9fff]+", "-", name.strip()).strip("-")
-    return (slug or "kb")[:30]
+    """目录名只保留 ASCII，避开 FAISS 在 Windows 下的中文路径问题；中文名仍用于界面显示。"""
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", name.strip()).strip("-")
+    return (slug or "kb")[:20]
 
 
 def create_kb(name: str, description: str = "") -> dict:
@@ -144,7 +145,9 @@ def add_chunks(kb_id: str, chunks: list, embeddings) -> int:
         return kb["chunk_count"] if kb else 0
 
     index_path = get_index_path(kb_id)
-    if index_path.exists():
+    # 必须检查索引文件本身，而不是目录：上次保存失败可能留下空目录，
+    # 误判为“已有索引”会去读取不存在的 index.faiss。
+    if (index_path / "index.faiss").exists():
         store = load_vectorstore(embeddings, str(index_path))
         store.add_documents(chunks)
     else:
@@ -170,7 +173,7 @@ def search_kb(kb_id: str, embeddings, query: str, k: int = 4) -> list:
     from .vectorstore import load_vectorstore, search_with_scores
 
     index_path = get_index_path(kb_id)
-    if not index_path.exists():
+    if not (index_path / "index.faiss").exists():
         return []
     store = load_vectorstore(embeddings, str(index_path))
     return search_with_scores(store, query, k=k)
